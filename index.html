@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00452f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Blackjack Zen">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Blackjack · Card Counting Trainer</title>
+<style>
+:root{color-scheme:dark;--gold:#e8c66b;--cream:#f8edc9;--green:#00452f}
+*{box-sizing:border-box}body{margin:0;background:#002e20;color:var(--cream);font-family:system-ui,-apple-system,sans-serif}
+#app{min-height:100dvh;padding:calc(12px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 40%,#08794c,#00452f 75%,#002e20);max-width:650px;margin:auto}
+button,select{font:inherit}button{border:1.5px solid var(--gold);border-radius:13px;padding:11px 13px;color:#fff4d1;background:#004832;cursor:pointer}button:disabled{opacity:.35}button.primary{background:var(--gold);color:#153a29;font-weight:800}select{background:#00432e;border:1px solid #dcbf68;border-radius:10px;padding:9px;color:#fff4d1;width:100%}
+.panel{background:#002f22a8;border:1px solid #b69a52;border-radius:14px;padding:12px}.muted{color:#c6d9c9;font-size:12px}.stat{font-size:25px;font-weight:800;color:#f1d27b;font-variant-numeric:tabular-nums}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center}.hand{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;min-height:100px;align-items:center}.playing-card{width:clamp(47px,13vw,68px);height:94px;background:#fffdf5;border-radius:8px;color:#18251e;display:flex;flex-direction:column;justify-content:space-between;padding:6px;box-shadow:0 2px 6px #001c16;font-size:17px;font-weight:800;flex-shrink:0}.playing-card.red{color:#c32d34}.playing-card .suit{font-size:24px;text-align:center}.hidden-card{background:repeating-linear-gradient(45deg,#07583d,#07583d 6px,#e1bd62 7px,#07583d 9px);border:2px solid #e6c46a}.small{padding:7px 10px;font-size:12px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px}.title{font-size:20px;font-weight:850;letter-spacing:.04em}.table{ text-align:center}.table .separator{border-top:1px solid #8e713d66;margin:12px 0}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.foot{text-align:center;color:#c6d9c9;font-size:11px;margin-top:8px}.section-title{font-size:13px;font-weight:800}.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main id="app">
+ <header class="top">
+  <div><div class="title">♠ BLACKJACK</div><div class="muted">CARD COUNTING TRAINER</div></div>
+  <div style="text-align:right"><div class="muted">CARTE NEL SABOT</div><div id="remaining" style="font-size:20px;font-weight:800">312 / 312</div></div>
+ </header>
+ <section class="grid" style="margin-top:14px">
+  <div class="panel"><div class="muted">METODO DI CONTEGGIO</div><select id="method" style="margin-top:8px"><option value="zen">Zen Count</option><option value="hilo">Hi-Lo</option></select></div>
+  <div class="panel"><div class="muted">NUMERO DI MAZZI</div><select id="decks" style="margin-top:8px"><option>1</option><option>2</option><option>4</option><option selected>6</option><option>8</option></select></div>
+ </section>
+ <section class="panel stats" style="margin-top:8px">
+  <div><div class="muted">RUNNING COUNT</div><div class="stat" id="running">0</div></div>
+  <div><div class="muted">TRUE COUNT</div><div class="stat" id="truecount">0.0</div></div>
+  <div><div class="muted">CARTE VISTE</div><div class="stat" id="seen">0</div></div>
+ </section>
+ <div class="top" style="margin:14px 0 7px"><span class="section-title">TAVOLO DA GIOCO</span><span class="muted" id="roundlabel">Mano 0</span></div>
+ <section class="panel table">
+  <div class="muted" style="margin-bottom:8px">BANCO · DEALER</div>
+  <div class="hand" id="dealerhand"><span class="muted">In attesa della mano</span></div>
+  <div id="dealervalue" style="font-size:13px">—</div>
+  <div class="separator"></div>
+  <div class="muted" style="margin-bottom:8px">GIOCATORE · PLAYER</div>
+  <div class="hand" id="playerhand"><span class="muted">In attesa della mano</span></div>
+  <div id="playervalue" style="font-size:13px">—</div>
+  <div id="result" style="font-weight:800;min-height:24px;margin-top:12px">Buona fortuna!</div>
+ </section>
+ <section class="actions" style="margin-top:8px">
+  <button class="primary" id="deal">NUOVA MANO</button><button id="hit" disabled>PESCA CARTA</button>
+  <button id="stand" disabled>STAI</button><button id="reveal" disabled>RIVELA CARTA BANCO</button>
+ </section>
+ <section class="panel" style="margin-top:8px">
+  <div class="top"><span class="section-title">ALLENAMENTO</span><button class="small" id="toggle">Nascondi conteggio</button></div>
+  <div id="countdetails" style="margin-top:12px">
+   <div class="grid">
+    <div><div class="muted">RUNNING COUNT</div><div style="font-size:18px;font-weight:800" id="detailrunning">0</div></div>
+    <div><div class="muted">TRUE COUNT</div><div style="font-size:18px;font-weight:800" id="detailtrue">0.0</div></div>
+   </div>
+   <div class="muted" id="counttip" style="margin-top:8px"></div>
+  </div>
+  <div class="muted" id="feedback" style="margin-top:8px">Il conteggio considera soltanto le carte visibili al giocatore.</div>
+ </section>
+ <div class="top" style="margin-top:10px"><div><div class="section-title">SCARTI</div><div class="muted" id="discard">0 carte</div></div><button id="newshoe">↻ NUOVO SABOT</button></div>
+ <section class="panel" style="margin-top:10px"><div class="section-title" style="margin-bottom:6px">VALORI DEI METODI</div><div id="values" class="muted" style="line-height:1.8"></div></section>
+ <div class="foot">Simulazione didattica · Dealer pesca fino a 17 · Nessuna puntata reale.</div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let shoe=[],decks=6,seen=0,running=0,hand=0,player=[],dealer=[],active=false,hidden=false,showCount=true;
+const suits=['♠','♥','♦','♣'],ranks=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const cardValue=r=>r==='A'?11:['K','Q','J'].includes(r)?10:Number(r);
+function countValue(r,m){
+ if(m==='hilo')return ['2','3','4','5','6'].includes(r)?1:['10','J','Q','K','A'].includes(r)?-1:0;
+ if(['4','5','6'].includes(r))return 2;
+ if(['2','3','7'].includes(r))return 1;
+ if(['8','9'].includes(r))return 0;
+ if(r==='A')return -1;
+ if(['10','J','Q','K'].includes(r))return -2;
+ return 0;
+}
+function shuffle(){
+ shoe=[];
+ for(let d=0;d<decks;d++)for(const s of suits)for(const r of ranks)shoe.push({r,s,id:d+'-'+s+'-'+r,counted:false});
+ for(let i=shoe.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[shoe[i],shoe[j]]=[shoe[j],shoe[i]];}
+ seen=0;running=0;hand=0;player=[];dealer=[];active=false;hidden=false;
+ $('result').textContent='Buona fortuna!';$('feedback').textContent='Sabot mescolato. Conteggio azzerato.';render();
+}
+function expose(c){if(!c||c.counted)return;c.counted=true;seen++;running+=countValue(c.r,$('method').value);}
+function draw(visible=true){if(!shoe.length)return null;const c=shoe.pop();if(visible)expose(c);return c;}
+function revealHole(){if(!hidden)return;hidden=false;expose(dealer[1]);}
+function total(cards){let t=cards.reduce((a,c)=>a+cardValue(c.r),0),aces=cards.filter(c=>c.r==='A').length;while(t>21&&aces){t-=10;aces--;}return t;}
+function cardHTML(c,face=true){if(!face)return '<div class="playing-card hidden-card"></div>';const red=['♥','♦'].includes(c.s);return `<div class="playing-card ${red?'red':''}"><span>${c.r}</span><span class="suit">${c.s}</span><span style="text-align:right">${c.r}</span></div>`;}
+function fmt(cards,hide=false){return cards.map((c,i)=>cardHTML(c,!(hide&&i===1))).join('');}
+function updateCount(){
+ const unknown=shoe.length+(hidden?1:0),decksLeft=unknown/52,tc=decksLeft>0?running/decksLeft:0;
+ $('running').textContent=showCount?running:'?';$('truecount').textContent=showCount?tc.toFixed(1):'?';$('seen').textContent=seen;
+ $('detailrunning').textContent=running;$('detailtrue').textContent=tc.toFixed(1);
+ $('remaining').textContent=`${shoe.length} / ${decks*52}`;$('discard').textContent=`${decks*52-shoe.length} carte`;
+ $('counttip').textContent=$('method').value==='zen'?'Zen: 2, 3, 7 = +1 · 4, 5, 6 = +2 · 8, 9 = 0 · A = −1 · 10–K = −2':'Hi-Lo: 2–6 = +1 · 7–9 = 0 · 10–A = −1';
+ $('values').textContent=$('method').value==='zen'?'2 +1 · 3 +1 · 4 +2 · 5 +2 · 6 +2 · 7 +1 · 8 0 · 9 0 · A −1 · 10/J/Q/K −2':'2/3/4/5/6 +1 · 7/8/9 0 · 10/J/Q/K/A −1';
+}
+function render(){
+ $('dealerhand').innerHTML=dealer.length?fmt(dealer,hidden):'<span class="muted">In attesa della mano</span>';
+ $('playerhand').innerHTML=player.length?fmt(player):'<span class="muted">In attesa della mano</span>';
+ $('dealervalue').textContent=dealer.length?(hidden?'Carta coperta':'Totale: '+total(dealer)):'—';
+ $('playervalue').textContent=player.length?'Totale: '+total(player):'—';
+ $('roundlabel').textContent='Mano '+hand;$('hit').disabled=!active;$('stand').disabled=!active;$('reveal').disabled=!hidden;$('deal').disabled=active||shoe.length<15;updateCount();
+}
+function end(msg){active=false;revealHole();$('result').textContent=msg;render();}
+function dealerPlay(){revealHole();while(total(dealer)<17&&shoe.length)dealer.push(draw(true));const p=total(player),d=total(dealer);if(p>21)end('Sballato! Vince il banco.');else if(d>21)end('Il banco sballa! Hai vinto.');else if(p>d)end('Hai vinto!');else if(p<d)end('Vince il banco.');else end('Pareggio · Push.');}
+function deal(){if(active||shoe.length<15)return;player=[];dealer=[];hand++;player.push(draw(true));dealer.push(draw(true));player.push(draw(true));dealer.push(draw(false));hidden=true;active=true;$('result').textContent='La tua mossa?';if(total(player)===21)dealerPlay();else render();}
+$('deal').onclick=deal;
+$('hit').onclick=()=>{if(!active)return;const c=draw(true);if(c)player.push(c);if(total(player)>21)end('Sballato! Vince il banco.');else if(total(player)===21)dealerPlay();else render();};
+$('stand').onclick=()=>{if(active)dealerPlay();};
+$('reveal').onclick=()=>{if(!hidden)return;revealHole();$('feedback').textContent='Carta del banco rivelata e conteggiata correttamente.';render();};
+$('newshoe').onclick=()=>{decks=Number($('decks').value);shuffle();};
+$('decks').onchange=()=>{decks=Number($('decks').value);shuffle();};
+$('method').onchange=()=>{shuffle();$('feedback').textContent='Metodo cambiato. Nuovo sabot e conteggio azzerato.';};
+$('toggle').onclick=()=>{showCount=!showCount;$('countdetails').classList.toggle('hidden',!showCount);$('toggle').textContent=showCount?'Nascondi conteggio':'Mostra conteggio';updateCount();};
+shuffle();
+})();
+</script>
+</body></html>
